@@ -1,0 +1,72 @@
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  role      Role     @default(READER)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  revisions Revision[]
+}
+
+enum Role {
+  READER
+  EDITOR
+  MODERATOR
+  ADMIN
+}
+
+model Meme {
+  id          String   @id @default(cuid())
+  slug        String   @unique
+  title       String
+  summary     String
+  content     String   // markdown
+  originAt    DateTime?
+  sources     String[] // URLs
+  categories  CategoryOnMeme[]
+  status      Status   @default(DRAFT)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  revisions   Revision[]
+  embedding   Float[]  @db.Vector(1536)
+}
+
+enum Status {
+  DRAFT
+  REVIEW
+  PUBLISHED
+}
+
+model Category {
+  id    String @id @default(cuid())
+  name  String @unique
+  memes CategoryOnMeme[]
+}
+
+model CategoryOnMeme {
+  memeId     String
+  categoryId String
+  meme       Meme     @relation(fields: [memeId], references: [id])
+  category   Category @relation(fields: [categoryId], references: [id])
+  @@id([memeId, categoryId])
+}
+
+model Revision {
+  id        String   @id @default(cuid())
+  memeId    String
+  userId    String?
+  content   String   // markdown snapshot
+  note      String?
+  createdAt DateTime @default(now())
+  meme      Meme     @relation(fields: [memeId], references: [id])
+  user      User?    @relation(fields: [userId], references: [id])
+}
